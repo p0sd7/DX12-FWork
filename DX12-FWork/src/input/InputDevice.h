@@ -6,8 +6,8 @@
 class InputDevice
 {
 public:
-    void SetKeyDown(unsigned int fucking_key, bool is_fucking_down);
-    bool IsKeyDown(unsigned int fucking_key) const;
+    void SetKeyDown(unsigned int key, bool is_down);
+    bool IsKeyDown(unsigned int key) const;
     void ResetKeys();
 
     void SetMousePosition(int x, int y);

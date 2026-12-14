@@ -3,8 +3,8 @@
 
 #include <windowsx.h> 
 
-Window::Window(InputDevice& fucking_input)
-    : input_(fucking_input)
+Window::Window(InputDevice& input)
+    : input_(input)
 {
 }
 
@@ -14,7 +14,15 @@ Window::~Window()
         DestroyWindow(hwnd_);
 }
 
-bool Window::Create(HINSTANCE fucking_instance, int show_fucking_command)
+std::pair<UINT, UINT> Window::GetClientSize() const
+{
+    RECT rect{};
+    if (!hwnd_ || !GetClientRect(hwnd_, &rect))
+        return {};
+    return { static_cast<UINT>(rect.right - rect.left), static_cast<UINT>(rect.bottom - rect.top) };
+}
+
+bool Window::Create(HINSTANCE instance, int show_command)
 {
     constexpr wchar_t className[] = L"Dx12FrameworkWindow";
     constexpr DWORD style = WS_OVERLAPPEDWINDOW;
@@ -23,9 +31,9 @@ bool Window::Create(HINSTANCE fucking_instance, int show_fucking_command)
     wc.cbSize = sizeof(wc);
     wc.style = CS_HREDRAW | CS_VREDRAW;
     wc.lpfnWndProc = &Window::WndProc;
-    wc.hInstance = fucking_instance;
+    wc.hInstance = instance;
     wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
-    wc.hbrBackground = GetSysColorBrush(COLOR_WINDOW);
+	wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
     wc.lpszClassName = className;
 
     if (!RegisterClassExW(&wc))
@@ -45,14 +53,14 @@ bool Window::Create(HINSTANCE fucking_instance, int show_fucking_command)
         rect.bottom - rect.top,
         nullptr,
         nullptr,
-        fucking_instance,
+        instance,
         this
     );
 
     if (!hwnd_)
         return false;
 
-    ShowWindow(hwnd_, show_fucking_command);
+    ShowWindow(hwnd_, show_command);
     UpdateWindow(hwnd_);
     return true;
 }
@@ -63,11 +71,11 @@ HWND Window::GetHandle() const
 }
 
 LRESULT CALLBACK Window::WndProc(
-    HWND hwnd, UINT fucking_message, WPARAM fucking_wParam, LPARAM lParam)
+    HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     Window* window = nullptr;
 
-    if (fucking_message == WM_NCCREATE)
+    if (message == WM_NCCREATE)
     {
         auto* createInfo = reinterpret_cast<CREATESTRUCTW*>(lParam);
         window = static_cast<Window*>(createInfo->lpCreateParams);
@@ -82,20 +90,20 @@ LRESULT CALLBACK Window::WndProc(
     }
 
     if (window)
-        return window->HandleMessage(hwnd, fucking_message, fucking_wParam, lParam);
+        return window->HandleMessage(hwnd, message, wParam, lParam);
 
-    return DefWindowProcW(hwnd, fucking_message, fucking_wParam, lParam);
+    return DefWindowProcW(hwnd, message, wParam, lParam);
 }
 
 LRESULT Window::HandleMessage(
-    HWND hwnd, UINT fucking_message, WPARAM fucking_wParam, LPARAM lParam)
+    HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-    switch (fucking_message)
+    switch (message)
     {
     case WM_KEYDOWN:
     case WM_KEYUP:
         input_.SetKeyDown(
-            static_cast<unsigned int>(fucking_wParam), fucking_message == WM_KEYDOWN);
+            static_cast<unsigned int>(wParam), message == WM_KEYDOWN);
         return 0;
 
     case WM_MOUSEMOVE:
@@ -130,5 +138,5 @@ LRESULT Window::HandleMessage(
         break;
     }
 
-    return DefWindowProcW(hwnd, fucking_message, fucking_wParam, lParam);
+    return DefWindowProcW(hwnd, message, wParam, lParam);
 }

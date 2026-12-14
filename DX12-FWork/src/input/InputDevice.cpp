@@ -1,14 +1,14 @@
 #include "InputDevice.h"
 
-void InputDevice::SetKeyDown(unsigned int fucking_key, bool is_fucking_down)
+void InputDevice::SetKeyDown(unsigned int key, bool is_down)
 {
-    if (fucking_key < keys_.size())
-        keys_[fucking_key] = is_fucking_down;
+    if (key < keys_.size())
+        keys_[key] = is_down;
 }
 
-bool InputDevice::IsKeyDown(unsigned int fucking_key) const
+bool InputDevice::IsKeyDown(unsigned int key) const
 {
-    return fucking_key < keys_.size() && keys_[fucking_key];
+    return key < keys_.size() && keys_[key];
 }
 
 void InputDevice::ResetKeys()
