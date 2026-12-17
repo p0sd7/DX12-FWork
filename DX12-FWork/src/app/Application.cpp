@@ -1,5 +1,5 @@
 #include "Application.h"
-#include <chrono>
+#include "Timer.h"
 
 bool Application::Initialize(HINSTANCE instance, int show_command)
 {
@@ -11,12 +11,11 @@ bool Application::Initialize(HINSTANCE instance, int show_command)
 
 int Application::Run()
 {
-	auto start = std::chrono::steady_clock::now();
+	Timer timer;
     MSG message{};
 
     while (true)
     {
-        double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
         while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE))
         {
             
@@ -27,21 +26,27 @@ int Application::Run()
             DispatchMessageW(&message);
         }
 
-        const wchar_t* title = L"DX12 FWork";
-
-        if (input_.IsKeyDown('W'))
-            title = L"DX12 FWork | fucking W pressed";
-        else if (input_.IsKeyDown(VK_LBUTTON))
-            title = L"DX12 FWork | fucking left mouse button pressed";
-
-        SetWindowTextW(window_.GetHandle(), title);
-        if (IsIconic(window_.GetHandle()))
-        {
+        if (IsIconic(window_.GetHandle())) {
             WaitMessage();
+            timer.Tick();
+            continue;
         }
-        else
-        {
-            renderer_.render(elapsed);
-        }
+        Update(timer.Tick());
+        Draw();
     }
+}
+
+void Application::Update(float dt)
+{
+    auto [w,h] = window_.GetClientSize();
+    renderer_.resize(w,h);
+    if (input_.IsKeyDown(VK_LEFT)) angle_ -= dt * 1.5f;
+    else if (input_.IsKeyDown(VK_RIGHT)) angle_ += dt * 1.5f;
+    else if (!input_.IsKeyDown(VK_SPACE) && !input_.IsKeyDown(VK_LBUTTON))
+        angle_ += dt * 0.65f;
+}
+
+void Application::Draw()
+{
+    renderer_.render(angle_);
 }

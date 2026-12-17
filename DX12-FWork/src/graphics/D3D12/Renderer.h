@@ -7,7 +7,7 @@
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <array>
-#include "../../../TrianglePass.h"
+#include "CubePass.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -20,7 +20,8 @@ public:
 	Renderer& operator=(const Renderer&) = delete;
 
 	bool init(HWND hwnd, UINT width, UINT height);
-	void render(float time);
+	void resize(UINT width, UINT height);
+    void render(float angle);
 	void waitForGpu();
 
 private:
@@ -33,8 +34,9 @@ private:
 	UINT rtv_stride_ = 0;
 	std::array<ComPtr<ID3D12Resource>, NUM_BUFFERS> buffers_{};
 
-	ComPtr<IDXGIFactory6> factory_;
-	ComPtr<IDXGIAdapter1> adapter_;
+	ComPtr<ID3D12DescriptorHeap> dsvHeap_;
+    ComPtr<ID3D12Resource> depth_;
+    void createTargets(UINT width, UINT height);
 	
 	std::pair<UINT, UINT> size_;
 
@@ -43,7 +45,7 @@ private:
 	ComPtr<ID3D12Fence> fence_;
 	HANDLE fence_event_ = nullptr;
 	UINT64 next_fence_value_ = 1;
-	TrianglePass triangle_pass_;
+	CubePass cube_pass_;
 };
 
 #endif //!RENDERER_H

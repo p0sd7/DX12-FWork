@@ -149,16 +149,23 @@
     <ClCompile Include="src\input\InputDevice.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\platform\windows\Window.cpp" />
-    <ClCompile Include="TrianglePass.cpp" />
+    <ClCompile Include="src\graphics\D3D12\CubePass.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\graphics\D3D12\Renderer.h" />
     <ClInclude Include="src\app\Application.h" />
     <ClInclude Include="src\input\InputDevice.h" />
     <ClInclude Include="src\platform\windows\Window.h" />
-    <ClInclude Include="TrianglePass.h" />
+    <ClInclude Include="src\graphics\D3D12\CubePass.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
+  <ItemGroup>
+    <ClInclude Include="src\app\Timer.h" />
+    <None Include="Phong.hlsl" />
+  </ItemGroup>
+  <Target Name="CopyShader" AfterTargets="Build">
+    <Copy SourceFiles="$(ProjectDir)Phong.hlsl" DestinationFolder="$(TargetDir)" />
+  </Target>
 </Project>

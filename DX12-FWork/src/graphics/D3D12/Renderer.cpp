@@ -41,7 +41,7 @@ namespace
     }
 }
 
-void Renderer::render(float time) {
+void Renderer::render(float angle) {
     check(cmd_allocator_->Reset(), "CommandAllocator Reset");
 	check(cmd_list_->Reset(cmd_allocator_.Get(), nullptr), "CommandList Reset");
 
@@ -59,7 +59,7 @@ void Renderer::render(float time) {
     barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
     cmd_list_->ResourceBarrier(1, &barrier);
 
-	float clearColor[4] = { 0.0f, std::sin(time) * 0.5f + 0.5f, std::cos(time) * 0.5f + 0.5f, 1.0f };
+	float clearColor[4] = {0.025f,0.035f,0.06f,1};
     cmd_list_->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
 
 
@@ -81,9 +81,10 @@ void Renderer::render(float time) {
 
 	cmd_list_->RSSetScissorRects(1, &scissorRect);
 
-	cmd_list_->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
-    
-	triangle_pass_.recordCommand(cmd_list_.Get(), time);
+	auto dsv = dsvHeap_->GetCPUDescriptorHandleForHeapStart();
+    cmd_list_->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.f, 0, 0, nullptr);
+    cmd_list_->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsv);
+    cube_pass_.recordCommand(cmd_list_.Get(), angle, float(size_.first)/size_.second);
 
 
 
@@ -171,7 +172,24 @@ bool Renderer::init(HWND hwnd, UINT width, UINT height)
 	check(device_->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(&rtv_heap_)), "CreateDescriptorHeap");
 	rtv_stride_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 
-	D3D12_CPU_DESCRIPTOR_HANDLE descriptorHandle = rtv_heap_->GetCPUDescriptorHandleForHeapStart();
+	createTargets(width, height);
+    cube_pass_.init(device_.Get(), swapChainDesc.Format);
+    return true;
+}
+
+void Renderer::resize(UINT width, UINT height)
+{
+    if (!width || !height || size_ == std::pair{width,height}) return;
+    waitForGpu();
+    for (auto& buffer : buffers_) buffer.Reset();
+    check(swap_chain_->ResizeBuffers(NUM_BUFFERS, width, height, DXGI_FORMAT_UNKNOWN,
+        DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH), "ResizeBuffers");
+    createTargets(width, height);
+}
+
+void Renderer::createTargets(UINT width, UINT height)
+{
+    D3D12_CPU_DESCRIPTOR_HANDLE descriptorHandle = rtv_heap_->GetCPUDescriptorHandleForHeapStart();
 	for (UINT i = 0; i < NUM_BUFFERS; ++i)
 	{
 		check(swap_chain_->GetBuffer(i, IID_PPV_ARGS(&buffers_[i])), "GetBuffer");
@@ -180,7 +198,24 @@ bool Renderer::init(HWND hwnd, UINT width, UINT height)
 	}
 
 	size_ = { width, height };
+    D3D12_DESCRIPTOR_HEAP_DESC heap{};
+    heap.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+    heap.NumDescriptors = 1;
+    check(device_->CreateDescriptorHeap(&heap, IID_PPV_ARGS(&dsvHeap_)), "DSV heap");
 
-	triangle_pass_.init(device_.Get(), swapChainDesc.Format);
-    return true;
+    D3D12_HEAP_PROPERTIES props{};
+    props.Type = D3D12_HEAP_TYPE_DEFAULT;
+    D3D12_RESOURCE_DESC desc{};
+    desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+    desc.Width = width;
+    desc.Height = height;
+    desc.DepthOrArraySize = desc.MipLevels = desc.SampleDesc.Count = 1;
+    desc.Format = DXGI_FORMAT_D32_FLOAT;
+    desc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+    D3D12_CLEAR_VALUE clear{};
+    clear.Format = desc.Format;
+    clear.DepthStencil.Depth = 1.f;
+    check(device_->CreateCommittedResource(&props, D3D12_HEAP_FLAG_NONE, &desc,
+        D3D12_RESOURCE_STATE_DEPTH_WRITE, &clear, IID_PPV_ARGS(&depth_)), "Depth buffer");
+    device_->CreateDepthStencilView(depth_.Get(), nullptr, dsvHeap_->GetCPUDescriptorHandleForHeapStart());
 }

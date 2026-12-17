@@ -13,6 +13,9 @@ public:
     int Run();
 
 private:
+    void Update(float dt);
+    void Draw();
+    float angle_ = 0.55f;
     InputDevice input_;
     Window window_{ input_ };
     Renderer renderer_;
